@@ -28,7 +28,7 @@ class Visualizer:
         mf_data = fis.get_mf_values()
         (fig, axes) = plt.subplots(2, 1, figsize=(10, 11))
         fig.suptitle('Input Membership Functions — Mamdani FIS\n(dashed grey lines = EPA AQI category breakpoints)', fontweight='bold')
-        _epa_pm25_breaks = [12.0, 35.4, 55.4, 150.4]
+        _epa_pm25_breaks = [9.0, 35.4, 55.4, 125.4]
         _epa_no2_breaks = [101.4, 191.3]
         inputs = [('pm25', 'PM₂.₅ Concentration (μg/m³)', [0, 250], _epa_pm25_breaks), ('no2', 'NO₂ Concentration (μg/m³)', [0, 200], _epa_no2_breaks)]
         for (ax, (key, xlabel, xlim, epa_breaks)) in zip(axes, inputs):
@@ -274,7 +274,7 @@ class Visualizer:
         fuzzy_aqi = np.nan_to_num(surface_data['AQI_fuzzy'], nan=4.0)
         fuzzy_cat = np.clip(np.floor(fuzzy_aqi).astype(int), 0, 4)
         crisp_cat = np.clip(np.floor(surface_data['AQI_crisp']).astype(int), 0, 4)
-        _epa_pm25_breaks = [12.0, 35.4, 55.4, 150.4]
+        _epa_pm25_breaks = [9.0, 35.4, 55.4, 125.4]
         _epa_no2_breaks = [101.4, 191.3]
         cmap_cat = mcolors.ListedColormap(TERM_COLORS)
         levels = [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5]

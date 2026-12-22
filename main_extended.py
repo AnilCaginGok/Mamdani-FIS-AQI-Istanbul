@@ -55,6 +55,9 @@ def print_header() -> None:
 
 
 def main() -> None:
+    from fuzzy_aqi.runtime import ensure_stable
+    if ensure_stable(main):
+        return
     t0 = time.time()
     config.ensure_data_dir()
     print_header()
@@ -67,6 +70,7 @@ def main() -> None:
     if not os.path.isfile(config.ISTANBUL_HOURLY_CSV):
         print("  ERROR: Hourly data file not found.")
         print("  Run:   python scripts/fetch_istanbul_ibb.py")
+        print("  The hourly CSV is included as data/istanbul_ibb_hourly.csv and is stored with Git LFS.")
         sys.exit(1)
 
     source = CSVSource(config.ISTANBUL_HOURLY_CSV)
@@ -371,7 +375,11 @@ def main() -> None:
 
 if __name__ == "__main__":
     try:
+        from fuzzy_aqi.runtime import supervise
+        supervise(__file__)
         main()
+        import os
+        os._exit(0)
     except Exception as exc:
         print(f"\nFATAL ERROR: {exc}", file=sys.stderr, flush=True)
         raise

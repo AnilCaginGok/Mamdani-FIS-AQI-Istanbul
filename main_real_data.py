@@ -28,6 +28,9 @@ def separator(title: str='', width: int=72):
         print('=' * width)
 
 def main():
+    from fuzzy_aqi.runtime import ensure_stable
+    if ensure_stable(main):
+        return
     t0 = time.time()
     config.ensure_data_dir()
     separator('BLU 513E — Real Data Evaluation (Istanbul)')
@@ -39,6 +42,7 @@ def main():
     if not os.path.isfile(config.ISTANBUL_HOURLY_CSV):
         print('  ERROR: Hourly data file not found.')
         print('  Run: python scripts/fetch_istanbul_ibb.py')
+        print('  The hourly CSV is included as data/istanbul_ibb_hourly.csv and is stored with Git LFS.')
         sys.exit(1)
     separator('LOAD DATASET')
     source = CSVSource(config.ISTANBUL_HOURLY_CSV)
@@ -107,4 +111,8 @@ def main():
     print(f'  Total runtime: {elapsed:.1f} s')
     print()
 if __name__ == '__main__':
+    from fuzzy_aqi.runtime import supervise
+    supervise(__file__)
     main()
+    import os
+    os._exit(0)

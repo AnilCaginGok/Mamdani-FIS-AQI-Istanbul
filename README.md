@@ -28,11 +28,19 @@ Python code accompanying the study:
 
 Raw public source: [IBB Open Data Portal](https://data.ibb.gov.tr/).
 
+## Analysis rules used in the accompanying study
+
+- The deployed particulate input is native PM10 from the IBB stations.
+- A station-day is retained only when 24 valid hourly readings are available.
+- The crisp reference uses the May 2026 EPA Air Quality Index technical assistance document (EPA-403/B-26-003).
+- `data/istanbul_ibb_daily.csv` is rebuilt from the hourly file with the same cleaning and 24-hour rule.
+
 ## Setup
 
 ```bash
 # If cloning: install Git LFS first, then
 #   git lfs install
+#   git lfs pull
 git clone https://github.com/AnilCaginGok/Mamdani-FIS-AQI-Istanbul.git
 cd Mamdani-FIS-AQI-Istanbul
 

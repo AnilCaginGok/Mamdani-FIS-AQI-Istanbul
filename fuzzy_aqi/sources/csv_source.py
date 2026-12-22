@@ -9,7 +9,7 @@ class CSVSource(BaseSource):
 
     def __init__(self, path: str, datetime_col: str=COL_DATETIME):
         if not os.path.isfile(path):
-            raise FileNotFoundError(f'Data file not found: {path}\nRun: python scripts/fetch_istanbul_ibb.py')
+            raise FileNotFoundError(f'Data file not found: {path}\nRun: python scripts/fetch_istanbul_ibb.py\nThe hourly CSV is included as data/istanbul_ibb_hourly.csv and is stored with Git LFS.')
         self.path = path
         self.datetime_col = datetime_col
 

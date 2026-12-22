@@ -20,7 +20,7 @@ def generate_random_samples(n: int=500, seed: int=42) -> tuple:
     pm25 = rng.uniform(0, 250, n)
     no2 = rng.uniform(0, 200, n)
     return (pm25, no2)
-BENCHMARK_CASES = [(5.0, 10.0, 'Pure Good (both pollutants low)', 0), (18.0, 60.0, 'Pure Moderate (both moderate)', 1), (45.0, 100.0, 'Pure USG (both USG)', 2), (90.0, 145.0, 'Pure Unhealthy (both unhealthy)', 3), (160.0, 185.0, 'Pure Very Unhealthy (both VU)', 4), (5.0, 145.0, 'Mixed: Good PM2.5, Unhealthy NO₂', 3), (18.0, 100.0, 'Mixed: Moderate PM2.5, USG NO₂', 2), (45.0, 10.0, 'Mixed: USG PM2.5, Good NO₂', 2), (90.0, 60.0, 'Mixed: Unhealthy PM2.5, Moderate NO₂', 3), (12.0, 40.0, 'Boundary: Good/Moderate crossover', 1), (35.0, 90.0, 'Boundary: Moderate/USG crossover', 2), (65.0, 130.0, 'Boundary: USG/Unhealthy crossover', 3), (150.0, 180.0, 'Boundary: Unhealthy/VU crossover', 4)]
+BENCHMARK_CASES = [(5.0, 10.0, 'Pure Good (both pollutants low)', 0), (18.0, 60.0, 'Pure Moderate (both moderate)', 1), (45.0, 100.0, 'Pure USG (both USG)', 2), (90.0, 145.0, 'Pure Unhealthy (both unhealthy)', 3), (160.0, 185.0, 'Pure Very Unhealthy (both VU)', 4), (5.0, 145.0, 'Mixed: Good PM2.5, Unhealthy NO₂', 3), (18.0, 100.0, 'Mixed: Moderate PM2.5, USG NO₂', 2), (45.0, 10.0, 'Mixed: USG PM2.5, Good NO₂', 2), (90.0, 60.0, 'Mixed: Unhealthy PM2.5, Moderate NO₂', 3), (9.1, 40.0, 'Boundary: Good/Moderate crossover', 1), (35.0, 90.0, 'Boundary: Moderate/USG crossover', 2), (65.0, 130.0, 'Boundary: USG/Unhealthy crossover', 3), (125.5, 180.0, 'Boundary: Unhealthy/VU crossover', 4)]
 
 EXTENDED_BENCHMARK_CASES = [
     # --- Extreme values ---
@@ -30,10 +30,10 @@ EXTENDED_BENCHMARK_CASES = [
     (200.0, 5.0,   'Extreme: VU PM2.5, clean NO₂ → dominated by PM2.5', 4),
     (2.0,   190.0, 'Extreme: Good PM2.5, VU NO₂ → dominated by NO₂', 4),
     # --- Exact EPA breakpoints ---
-    (12.0,  5.0,   'EPA boundary: PM2.5 at Good/Moderate edge', 1),
+    (9.1,   5.0,   'EPA boundary: PM2.5 at Good/Moderate edge', 1),
     (35.4,  5.0,   'EPA boundary: PM2.5 at Moderate/USG edge', 1),
     (55.4,  5.0,   'EPA boundary: PM2.5 at USG/Unhealthy edge', 2),
-    (150.4, 5.0,   'EPA boundary: PM2.5 at Unhealthy/VU edge', 3),
+    (125.4, 5.0,   'EPA boundary: PM2.5 at Unhealthy/VU edge', 3),
     (5.0,   101.4, 'EPA boundary: NO₂ at Good/Moderate edge', 1),
     # --- Asymmetric mix: large severity gap ---
     (5.0,   185.0, 'Asymmetric: Good PM2.5 + near-VU NO₂ → VU', 4),

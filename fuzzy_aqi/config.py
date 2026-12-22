@@ -16,6 +16,8 @@ IBB_DATETIME_FORMAT = '%d.%m.%Y %H:%M:%S'
 (PM25_MIN, PM25_MAX) = (0.0, 250.0)
 (PM10_MIN, PM10_MAX) = (0.0, 500.0)
 (NO2_MIN, NO2_MAX) = (0.0, 200.0)
+# EPA PM AQI is a 24-hour average, so a station-day is kept only when all 24 hourly readings are valid.
+MIN_VALID_HOURS_PER_DAY = 24
 ISTANBUL_PARTICULATE_MODE = 'pm10'
 OPENAQ_API_KEY_ENV = 'OPENAQ_API_KEY'
 OPENAQ_BASE_URL = 'https://api.openaq.org/v3'

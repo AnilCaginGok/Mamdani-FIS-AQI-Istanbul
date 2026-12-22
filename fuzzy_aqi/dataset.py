@@ -57,6 +57,9 @@ class AirQualityDataset:
         self.hourly = hourly
         if self.use_daily:
             self.daily = hourly_to_daily(hourly, self.particulate_mode)
+            required_hours = getattr(config, 'MIN_VALID_HOURS_PER_DAY', 0)
+            if required_hours:
+                self.daily = self.daily.loc[self.daily['n_hours'] >= required_hours].copy()
             self.splits = time_split(self.daily)
         else:
             self.daily = None
@@ -74,6 +77,9 @@ class AirQualityDataset:
         lines = [f'Source     : {self.source.describe()}', f'Mode       : {self.particulate_mode.upper()} + NO2 (EPA-aligned)', f'Hourly rows: {len(self.hourly):,}', f'Stations   : {self.hourly[COL_STATION_ID].nunique()}', f'Date range : {self.hourly[COL_DATETIME].min()} to {self.hourly[COL_DATETIME].max()}']
         if self.daily is not None:
             lines.append(f'Daily rows : {len(self.daily):,}')
+            required_hours = getattr(config, 'MIN_VALID_HOURS_PER_DAY', 0)
+            if required_hours:
+                lines.append(f'Note       : station-days kept only with at least {required_hours} valid hourly readings')
         if self.splits:
             for (name, part) in self.splits.items():
                 lines.append(f'  {name:5s}: {len(part):,} rows')

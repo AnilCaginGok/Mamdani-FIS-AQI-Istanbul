@@ -39,6 +39,9 @@ def print_rule_base(fis: MamdaniFIS):
     print()
 
 def main():
+    from fuzzy_aqi.runtime import ensure_stable
+    if ensure_stable(main):
+        return
     t0 = time.time()
     print_header()
     separator('BUILDING SYSTEMS')
@@ -122,7 +125,7 @@ def main():
     print()
     import skfuzzy as fuzz
     import numpy as np
-    from fuzzy_aqi.fuzzy_system import PM25_MF_PARAMS, NO2_MF_PARAMS, TERM_KEYS
+    from fuzzy_aqi.fuzzy_system import PM25_MF_PARAMS, PM25_MF_PARAMS_MAY2026, NO2_MF_PARAMS, TERM_KEYS
 
     def get_membership(value, params_dict, universe):
         grades = {}
@@ -135,7 +138,7 @@ def main():
         return grades
     pm25_u = np.linspace(0, 250, 1001)
     no2_u = np.linspace(0, 200, 1001)
-    pm25_grades = get_membership(pm25_test, PM25_MF_PARAMS, pm25_u)
+    pm25_grades = get_membership(pm25_test, PM25_MF_PARAMS_MAY2026, pm25_u)
     no2_grades = get_membership(no2_test, NO2_MF_PARAMS, no2_u)
     print('  Fuzzification:')
     print(f'    PM2.5 = {pm25_test} μg/m³ →')
@@ -157,4 +160,8 @@ def main():
     print(f"\n  Defuzzification (centroid) → AQI = {val:.4f}  →  '{cat}'")
     separator()
 if __name__ == '__main__':
+    from fuzzy_aqi.runtime import supervise
+    supervise(__file__)
     main()
+    import os
+    os._exit(0)

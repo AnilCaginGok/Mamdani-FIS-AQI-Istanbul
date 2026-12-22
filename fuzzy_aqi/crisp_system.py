@@ -2,9 +2,29 @@ import numpy as np
 CATEGORY_INDEX = {'Good': 0, 'Moderate': 1, 'USG': 2, 'Unhealthy': 3, 'Very Unhealthy': 4}
 CATEGORY_LABELS = ['Good', 'Moderate', 'Unhealthy for Sensitive Groups', 'Unhealthy', 'Very Unhealthy']
 PM25_BREAKPOINTS = [(0.0, 12.0, 0, 50, 0), (12.1, 35.4, 51, 100, 1), (35.5, 55.4, 101, 150, 2), (55.5, 150.4, 151, 200, 3), (150.5, 250.4, 201, 300, 4)]
+# May 2026 EPA AQI table (EPA-403/B-26-003). PM10 and NO2 breakpoints are unchanged from the 2018 table.
+# PM2.5 Good now ends at 9.0, Unhealthy at 125.4 and Very Unhealthy at 225.4. A value above 225.4 is Hazardous
+# in the EPA table and is assigned to Very Unhealthy here, as for PM10 above 424.
+PM25_BREAKPOINTS_MAY2026 = [(0.0, 9.0, 0, 50, 0), (9.1, 35.4, 51, 100, 1), (35.5, 55.4, 101, 150, 2), (55.5, 125.4, 151, 200, 3), (125.5, 225.4, 201, 300, 4)]
 PM10_BREAKPOINTS = [(0.0, 54.0, 0, 50, 0), (55.0, 154.0, 51, 100, 1), (155.0, 254.0, 101, 150, 2), (255.0, 354.0, 151, 200, 3), (355.0, 424.0, 201, 300, 4)]
 NO2_BREAKPOINTS = [(0.0, 101.4, 0, 50, 0), (101.5, 191.3, 51, 100, 1), (191.4, 200.0, 101, 150, 2)]
 NO2_BREAKPOINTS_FULL = [(0.0, 101.4, 0, 50, 0), (101.5, 191.3, 51, 100, 1), (191.4, 688.0, 101, 150, 2), (688.1, 1241.5, 151, 200, 3), (1241.6, 2000.0, 201, 300, 4)]
+# EPA NO2 table in ppb (1-hour). The EPA procedure truncates NO2 to an integer ppb value,
+# so ug/m3 readings are converted with the factor implied by the ug/m3 table above
+# (101.4 ug/m3 = 53 ppb) and truncated before the ppb table is read.
+NO2_UGM3_PER_PPB = 101.4 / 53.0
+NO2_BREAKPOINTS_PPB = [(0.0, 53.0, 0, 50, 0), (54.0, 100.0, 51, 100, 1), (101.0, 360.0, 101, 150, 2), (361.0, 649.0, 151, 200, 3), (650.0, 1249.0, 201, 300, 4)]
+
+def _no2_ppb_truncated(no2_ugm3: float) -> float:
+    return _truncate(max(0.0, no2_ugm3) / NO2_UGM3_PER_PPB + 1e-9, 0)
+
+def _truncate(concentration: float, decimals: int) -> float:
+    # EPA AQI rule: concentrations are truncated before the breakpoint table is read
+    # (PM10 to an integer, PM2.5 to 0.1 ug/m3). Without this step a value that falls
+    # between two table rows (e.g. PM10 = 54.5) matches no row and was wrongly sent to
+    # the last row (Very Unhealthy).
+    scale = 10 ** decimals
+    return float(np.floor(round(float(concentration) * scale, 6)) / scale)
 
 def _epa_sub_index(concentration: float, breakpoints: list) -> tuple:
     for (c_lo, c_hi, aqi_lo, aqi_hi, cat_idx) in breakpoints:
@@ -66,24 +86,24 @@ class CrispEPA:
 
     @staticmethod
     def _pm25_sub_index(pm25: float):
-        (aqi, cat_idx) = _epa_sub_index(max(0.0, pm25), PM25_BREAKPOINTS)
+        (aqi, cat_idx) = _epa_sub_index(_truncate(max(0.0, pm25), 1), PM25_BREAKPOINTS_MAY2026)
         return (aqi, cat_idx, CATEGORY_LABELS[cat_idx])
 
     @staticmethod
     def _pm10_sub_index(pm10: float):
-        (aqi, cat_idx) = _epa_sub_index(max(0.0, pm10), PM10_BREAKPOINTS)
+        (aqi, cat_idx) = _epa_sub_index(_truncate(max(0.0, pm10), 0), PM10_BREAKPOINTS)
         return (aqi, cat_idx, CATEGORY_LABELS[cat_idx])
 
     @staticmethod
     def _no2_sub_index(no2: float):
-        (aqi, cat_idx) = _epa_sub_index(max(0.0, no2), NO2_BREAKPOINTS_FULL)
+        (aqi, cat_idx) = _epa_sub_index(_no2_ppb_truncated(no2), NO2_BREAKPOINTS_PPB)
         return (aqi, cat_idx, CATEGORY_LABELS[min(4, cat_idx)])
 
     def get_pm25_aqi(self, pm25_arr):
-        return np.array([_epa_sub_index(p, PM25_BREAKPOINTS)[0] for p in pm25_arr])
+        return np.array([_epa_sub_index(_truncate(max(0.0, p), 1), PM25_BREAKPOINTS_MAY2026)[0] for p in pm25_arr])
 
     def get_pm10_aqi(self, pm10_arr):
-        return np.array([_epa_sub_index(p, PM10_BREAKPOINTS)[0] for p in pm10_arr])
+        return np.array([_epa_sub_index(_truncate(max(0.0, p), 0), PM10_BREAKPOINTS)[0] for p in pm10_arr])
 
     def get_no2_aqi(self, no2_arr):
-        return np.array([_epa_sub_index(n, NO2_BREAKPOINTS_FULL)[0] for n in no2_arr])
+        return np.array([_epa_sub_index(_no2_ppb_truncated(n), NO2_BREAKPOINTS_PPB)[0] for n in no2_arr])

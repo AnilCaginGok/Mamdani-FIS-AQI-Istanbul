@@ -5,6 +5,9 @@ TERM_KEYS = ['Good', 'Moderate', 'USG', 'Unhealthy', 'Very_Unhealthy']
 TERM_LABELS = ['Good', 'Moderate', 'Unhealthy for Sensitive Groups', 'Unhealthy', 'Very Unhealthy']
 TERM_COLORS = ['#2ECC71', '#F1C40F', '#E67E22', '#E74C3C', '#8E44AD']
 PM25_MF_PARAMS = {'Good': ('trapmf', [0, 0, 10, 12]), 'Moderate': ('trimf', [10, 24, 35]), 'USG': ('trimf', [28, 45, 55]), 'Unhealthy': ('trimf', [50, 103, 150]), 'Very_Unhealthy': ('trapmf', [140, 165, 250, 250])}
+# Comparison-system PM2.5 functions aligned to the May 2026 EPA bands: Good 0-9.0, Moderate 9.1-35.4,
+# USG 35.5-55.4, Unhealthy 55.5-125.4, Very Unhealthy 125.5-225.4. Adjacent terms overlap.
+PM25_MF_PARAMS_MAY2026 = {'Good': ('trapmf', [0, 0, 7, 9]), 'Moderate': ('trimf', [7, 22, 35.4]), 'USG': ('trimf', [28, 45, 55.4]), 'Unhealthy': ('trimf', [50, 90, 125.4]), 'Very_Unhealthy': ('trapmf', [115, 140, 250, 250])}
 PM10_MF_PARAMS = {'Good': ('trapmf', [0, 0, 50, 58]), 'Moderate': ('trimf', [48, 100, 158]), 'USG': ('trimf', [145, 205, 258]), 'Unhealthy': ('trimf', [245, 305, 358]), 'Very_Unhealthy': ('trapmf', [345, 400, 500, 500])}
 NO2_MF_PARAMS = {'Good': ('trapmf', [0, 0, 25, 45]), 'Moderate': ('trimf', [35, 65, 95]), 'USG': ('trimf', [80, 110, 140]), 'Unhealthy': ('trimf', [120, 150, 175]), 'Very_Unhealthy': ('trapmf', [170, 190, 200, 200])}
 AQI_MF_PARAMS = {'Good': ('trapmf', [0, 0, 0.5, 1.5]), 'Moderate': ('trimf', [0.5, 1.5, 2.5]), 'USG': ('trimf', [1.5, 2.5, 3.5]), 'Unhealthy': ('trimf', [2.5, 3.5, 4.5]), 'Very_Unhealthy': ('trapmf', [3.5, 4.5, 5, 5])}
@@ -74,7 +77,10 @@ class MamdaniFIS:
         values = np.zeros((grid_size, grid_size), dtype=float)
         for (i, nv) in enumerate(n_grid):
             for (j, pv) in enumerate(p_grid):
-                values[i, j] = self._simulate_raw(pv, nv)
+                try:
+                    values[i, j] = self._simulate_raw(pv, nv)
+                except Exception:
+                    values[i, j] = self._simulate_raw_retry(pv, nv)
         try:
             from scipy.interpolate import RegularGridInterpolator
             self._lookup = RegularGridInterpolator((n_grid, p_grid), values, bounds_error=False, fill_value=None)
@@ -92,23 +98,50 @@ class MamdaniFIS:
         self._sim.compute()
         return float(np.clip(float(self._sim.output['AQI']) - self.bias_correction, 0.0, 5.0))
 
+    def _simulate_raw_retry(self, particulate: float, no2: float) -> float:
+        from .runtime import compute_with_retry
+
+        def factory():
+            self._sim = ctrl.ControlSystemSimulation(self._cs)
+            return self._sim
+
+        def compute(sim):
+            sim.input[self._particulate_key] = float(np.clip(particulate, 0.0, self._particulate_max))
+            sim.input['NO2'] = float(np.clip(no2, 0.0, 200.0))
+            sim.compute()
+            return float(np.clip(float(sim.output['AQI']) - self.bias_correction, 0.0, 5.0))
+
+        try:
+            return self._simulate_raw(particulate, no2)
+        except Exception:
+            return compute_with_retry(factory, compute)
+
     def _lookup_value(self, particulate: float, no2: float) -> float:
         if self._lookup is not None and hasattr(self._lookup, '__call__'):
             v = float(self._lookup([no2, particulate]))
             if np.isnan(v):
-                return self._simulate_raw(particulate, no2)
+                try:
+                    return self._simulate_raw(particulate, no2)
+                except Exception:
+                    return self._simulate_raw_retry(particulate, no2)
             return float(np.clip(v, 0.0, 5.0))
         if self._lookup_p is not None:
             j = int(np.clip(np.searchsorted(self._lookup_p, particulate), 0, len(self._lookup_p) - 1))
             i = int(np.clip(np.searchsorted(self._lookup_n, no2), 0, len(self._lookup_n) - 1))
             return float(self._lookup_values[i, j])
-        return self._simulate_raw(particulate, no2)
+        try:
+            return self._simulate_raw(particulate, no2)
+        except Exception:
+            return self._simulate_raw_retry(particulate, no2)
 
     def evaluate(self, particulate: float, no2: float):
         if self._lookup is not None or self._lookup_p is not None:
             aqi_val = self._lookup_value(particulate, no2)
         else:
-            aqi_val = self._simulate_raw(particulate, no2)
+            try:
+                aqi_val = self._simulate_raw(particulate, no2)
+            except Exception:
+                aqi_val = self._simulate_raw_retry(particulate, no2)
         cat_idx = self._category_index(aqi_val)
         return (aqi_val, TERM_LABELS[cat_idx])
 
@@ -123,7 +156,10 @@ class MamdaniFIS:
             bad = ~np.isfinite(aqi_values)
             if bad.any():
                 for k in np.where(bad)[0]:
-                    aqi_values[k] = self._simulate_raw(particulate_arr[k], no2_arr[k])
+                    try:
+                        aqi_values[k] = self._simulate_raw(particulate_arr[k], no2_arr[k])
+                    except Exception:
+                        aqi_values[k] = self._simulate_raw_retry(particulate_arr[k], no2_arr[k])
             categories = [TERM_LABELS[self._category_index(v)] for v in aqi_values]
             if show_progress:
                 print(f'    … {n:,} samples (lookup batch)', flush=True)
@@ -169,7 +205,7 @@ class MamdaniFIS:
     def _build(self):
         if self.particulate_mode == 'pm25':
             p_u = np.linspace(0, 250, self.resolution)
-            p_params = PM25_MF_PARAMS
+            p_params = PM25_MF_PARAMS_MAY2026
             p_label = 'PM25'
         else:
             p_u = np.linspace(0, 500, self.resolution)

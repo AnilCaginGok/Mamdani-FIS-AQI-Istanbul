@@ -7,6 +7,7 @@ from .fuzzy_system import (
     AQI_MF_PARAMS,
     PM10_MF_PARAMS,
     PM25_MF_PARAMS,
+    PM25_MF_PARAMS_MAY2026,
     NO2_MF_PARAMS,
     TERM_KEYS,
     TERM_LABELS,
@@ -198,7 +199,7 @@ class DefuzzificationComparison:
     def _build_all(self) -> None:
         for method in DEFUZZ_METHODS:
             if self.particulate_mode == "pm25":
-                p_u, p_params, p_label = np.linspace(0, 250, self.resolution), PM25_MF_PARAMS, "PM25"
+                p_u, p_params, p_label = np.linspace(0, 250, self.resolution), PM25_MF_PARAMS_MAY2026, "PM25"
             else:
                 p_u, p_params, p_label = np.linspace(0, 500, self.resolution), PM10_MF_PARAMS, "PM10"
             no2_u = np.linspace(0, 200, self.resolution)
@@ -374,7 +375,7 @@ class ThreeInputFIS:
         self._aqi_u = np.linspace(0.0, 5.0,        self.resolution)
 
     def _build_mf_arrays(self) -> None:
-        p_params      = PM25_MF_PARAMS if self.particulate_mode == "pm25" else PM10_MF_PARAMS
+        p_params      = PM25_MF_PARAMS_MAY2026 if self.particulate_mode == "pm25" else PM10_MF_PARAMS
         self._p_mfs   = self._build_mf_set(p_params,    self._p_u)
         self._n_mfs   = self._build_mf_set(NO2_MF_PARAMS, self._n_u)
         self._s_mfs   = self._build_mf_set(SO2_MF_PARAMS, self._s_u)
